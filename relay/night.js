@@ -31,6 +31,7 @@ window.__p29nRelay=async function(withMuni){const r=await window.__p29nNight(fal
  if(withMuni){const S=window.__p29n_sentN||(window.__p29n_sentN={});const by={};let n=0;
   for(const c in window.__p29n_sent){const q=window.__p29n_sent[c].split(',');if(!q[5])continue;const e=[q[0],q[5],q[6],q[7],q[8],q[9]||''].join(',').replace(/,+$/,'');if(S[c]===e)continue;S[c]=e;n++;(by[c.slice(0,2)]||(by[c.slice(0,2)]=[])).push(e)}
   out+='\n'+Object.entries(by).map(([p,a])=>p+':'+a.join(';')).join('|');r.nm=n}
+ try{out+='\n'+'\n'+'D'+await window.__p29nDist()}catch(e){}
  window.__p29n_out=out;return {len:out.length,esc:r.nat&&r.nat.esc,nm:r.nm,fails:r.fails}};
 
 const DIST={'28079':'0000000000000000002ad8b6'};
