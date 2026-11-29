@@ -62,6 +62,22 @@ def merge(a, b):
         out[k] = v
     return out
 
+RAW = 'https://raw.githubusercontent.com/danielvelasco1571/proyeccion-29n/datos/directo.json'
+def historial(n, now):
+    """Serie del escrutinio (voto y escaños de España) para las líneas de evolución de la web."""
+    h = []
+    f = os.path.join(ROOT, 'directo.json')
+    try: h = json.load(open(f, encoding='utf8')).get('hist') or []
+    except Exception:
+        try: h = json.loads(urllib.request.urlopen(urllib.request.Request(RAW + '?t=%d' % time.time(), headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read()).get('hist') or []
+        except Exception: h = []
+    if n.get('esc') and n.get('val'):
+        val = n['val']; pt = {'t': now, 'e': n['esc'], 'part': n.get('part'),
+              's': {k: round(100 * v / val, 2) for k, v in n.get('v26', {}).items() if v},
+              'seats': {k: v for k, v in (n.get('seats') or {}).items() if v}}
+        if not h or abs(h[-1]['e'] - pt['e']) >= 0.1 or h[-1].get('seats') != pt['seats']: h.append(pt)
+    return h[-400:]
+
 def main():
     night = datetime.datetime.now(datetime.timezone.utc) >= datetime.datetime(2026, 11, 29, 19, 0, tzinfo=datetime.timezone.utc) or '--noche' in sys.argv
     res = {'nat': {}, 'ccaa': {}, 'prov': {}}
@@ -84,7 +100,8 @@ def main():
     with ThreadPoolExecutor(6) as ex:
         for d in ex.map(one, PROV): muni.update(d)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    json.dump({'actualizado': now, 'fuente': 'Ministerio del Interior', **res}, open(os.path.join(ROOT, 'directo.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    hist = historial(res['nat'], now)
+    json.dump({'actualizado': now, 'muniAct': now, 'fuente': 'Ministerio del Interior', **res, 'hist': hist}, open(os.path.join(ROOT, 'directo.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     json.dump({'actualizado': now, 'muni': muni}, open(os.path.join(ROOT, 'directo_muni.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     n = res['nat']; print('ok', now, 'municipios', len(muni), 'avances', n.get('av'), 'escrutado', n.get('esc'))
 
