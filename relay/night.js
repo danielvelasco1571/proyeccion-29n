@@ -23,4 +23,7 @@ window.__p29nNight=async function(full){const res={nat:{},ccaa:{},prov:{}};
  window.__p29n_dir=JSON.stringify({actualizado:now,fuente:'Ministerio del Interior',...res});
  window.__p29n_mc=Object.entries(byP).map(([p,a])=>p+':'+a.join(';')).join('|');
  return {now,fails,nmuni:Object.keys(muni).length,nchg,dirLen:window.__p29n_dir.length,mcLen:window.__p29n_mc.length,nat:{av:res.nat.av,esc:res.nat.esc,part:res.nat.part}}};
+
+window.__p29nDirC=function(){const d=JSON.parse(window.__p29n_dir);const enc=(lv,u)=>{const a=u.av||[];return [lv,u.code,a[0]?.p??'',a[1]?.p??'',u.esc??'',u.part??'',u.val?b36(u.val):'',K.map(k=>u.v26&&u.v26[k]?b36(u.v26[k]):'').join('.').replace(/\.+$/,''),K.map(k=>u.seats&&u.seats[k]?u.seats[k].toString(36):'').join('.').replace(/\.+$/,''),u.top26&&u.top26.k==='OTROS'?u.top26.sig+'~'+u.top26.col:''].join(',').replace(/,+$/,'')};
+ return d.actualizado+' '+[enc('n',d.nat),...Object.values(d.ccaa).map(u=>enc('c',u)),...Object.values(d.prov).map(u=>enc('p',u))].join(' ')};
 return "ok"})()
