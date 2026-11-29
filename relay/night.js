@@ -26,4 +26,10 @@ window.__p29nNight=async function(full){const res={nat:{},ccaa:{},prov:{}};
 
 window.__p29nDirC=function(){const d=JSON.parse(window.__p29n_dir);const enc=(lv,u)=>{const a=u.av||[];return [lv,u.code,a[0]?.p??'',a[1]?.p??'',u.esc??'',u.part??'',u.val?b36(u.val):'',K.map(k=>u.v26&&u.v26[k]?b36(u.v26[k]):'').join('.').replace(/\.+$/,''),K.map(k=>u.seats&&u.seats[k]?u.seats[k].toString(36):'').join('.').replace(/\.+$/,''),u.top26&&u.top26.k==='OTROS'?u.top26.sig.replace(/[ ,~]/g,'_')+'~'+u.top26.col:''].join(',').replace(/,+$/,'')};
  return d.actualizado+' '+[enc('n',d.nat),...Object.values(d.ccaa).map(u=>enc('c',u)),...Object.values(d.prov).map(u=>enc('p',u))].join(' ')};
+
+window.__p29nRelay=async function(withMuni){const r=await window.__p29nNight(false);let out=window.__p29nDirC();
+ if(withMuni){const S=window.__p29n_sentN||(window.__p29n_sentN={});const by={};let n=0;
+  for(const c in window.__p29n_sent){const q=window.__p29n_sent[c].split(',');if(!q[5])continue;const e=[q[0],q[5],q[6],q[7],q[8],q[9]||''].join(',').replace(/,+$/,'');if(S[c]===e)continue;S[c]=e;n++;(by[c.slice(0,2)]||(by[c.slice(0,2)]=[])).push(e)}
+  out+='\n'+Object.entries(by).map(([p,a])=>p+':'+a.join(';')).join('|');r.nm=n}
+ window.__p29n_out=out;return {len:out.length,esc:r.nat&&r.nat.esc,nm:r.nm,fails:r.fails}};
 return "ok"})()
