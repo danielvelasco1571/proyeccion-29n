@@ -1,11 +1,6 @@
 name: Directo 29-N (participación y escrutinio)
 on:
-  schedule:
-    - cron: '*/5 10-23 29 11 *'
-    - cron: '*/10 0-3 30 11 *'
-  workflow_dispatch: {}
-  push:
-    paths: ['scripts/directo.py', '.github/workflows/directo.yml']
+  workflow_dispatch: {}   # desactivado: Interior bloquea las conexiones desde GitHub (403); se usa scripts/puente_29N.py
 permissions:
   contents: write
 concurrency: directo
