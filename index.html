@@ -1432,14 +1432,14 @@ function dvFill(u){const y=DV.year,m=DV.mode;if(!u)return 'var(--soft)';
 function dvScale(vals){const m=DV.mode;const base=m==='pct'||m==='dpct'?(COL[DV.party]||'#555'):m==='bpct'||m==='dbpct'?DVBL.find(b=>b.id===DV.bloc).c:'#1f4e8c';
   if(m.startsWith('d')){const mx=Math.max(2,d3.quantile(vals.map(Math.abs).sort(d3.ascending),.95)||2);DV.scale=d3.scaleDiverging(t=>d3.interpolateRdBu(1-t)).domain([-mx,0,mx]);if(m!=='dpart'&&m!=='dav1'&&m!=='dav2'){const c=d3.color(base);DV.scale=d3.scaleDiverging(d3.interpolateRgbBasis(['#7a5c2e','#f3f1ea',c.formatHex()])).domain([-mx,0,mx])}DV.leg={t:'div',mx}}
   else{const lo=m==='esc'?0:d3.quantile(vals.slice().sort(d3.ascending),.03)||0,hi=m==='esc'?100:d3.quantile(vals.slice().sort(d3.ascending),.97)||1;DV.scale=d3.scaleSequential(d3.interpolateRgb('#f4f2ec',m.includes('part')||m.startsWith('av')||m==='esc'?'#1f4e8c':d3.color(base).darker(.3).formatHex())).domain([lo,hi]).clamp(true);DV.leg={t:'seq',lo,hi}}}
-async function dvGeo(){const lvl=DV.lvl;const W=900,H=640;let feats,key;
+async function dvGeo(o){const S=o||DV;const lvl=S.lvl;const W=900,H=640;let feats,key;
   if(lvl==='ccaa'||lvl==='prov'){const tj=await geo('g-prov');const pf=tj.objects.prov.geometries.filter(g=>DV_PROVID[g.properties.id]);
     if(lvl==='prov'){feats=topojson.feature(tj,{type:'GeometryCollection',geometries:pf}).features;feats.forEach(f=>f.code=f.properties.id)}
     else{const g=d3.group(pf,x=>DV_P2C[x.properties.id]);feats=[...g].map(([c,gs])=>({type:'Feature',code:c,geometry:topojson.merge(tj,gs)}))}}
-  else if(lvl==='muni'){const tj=await geo('g-muni');let gs=tj.objects.muni.geometries;if(DV.prov!=='ES')gs=gs.filter(g=>g.properties.id.slice(0,2)===DV.prov);feats=topojson.feature(tj,{type:'GeometryCollection',geometries:gs}).features;feats.forEach(f=>f.code=f.properties.id)}
-  else if(lvl==='dist'){const c=DV.city;const tj=await geo('g-secc'+c.slice(0,2));const ob=tj.objects[Object.keys(tj.objects)[0]];const gr=d3.group(ob.geometries.filter(g=>g.properties.id.startsWith(c)),g=>g.properties.id.slice(0,7));feats=[...gr].map(([k,gs])=>({type:'Feature',code:k,properties:{id:k},geometry:topojson.merge(tj,gs)}))}
-  else{const p=DV.prov==='ES'?'33':DV.prov;const tj=await geo('g-secc'+p);feats=topojson.feature(tj,tj.objects[Object.keys(tj.objects)[0]]).features;feats.forEach(f=>f.code=f.properties.id)}
-  const fc={type:'FeatureCollection',features:feats};const proj=(lvl==='ccaa'||lvl==='prov'||DV.prov==='ES'||['35','38'].includes(DV.prov))&&!(lvl==='secc'||lvl==='dist')?d3.geoConicConformalSpain().fitSize([W,H],fc):d3.geoMercator().fitSize([W,H],fc);
+  else if(lvl==='muni'){const tj=await geo('g-muni');let gs=tj.objects.muni.geometries;if(S.prov!=='ES')gs=gs.filter(g=>g.properties.id.slice(0,2)===S.prov);feats=topojson.feature(tj,{type:'GeometryCollection',geometries:gs}).features;feats.forEach(f=>f.code=f.properties.id)}
+  else if(lvl==='dist'){const c=S.city;const tj=await geo('g-secc'+c.slice(0,2));const ob=tj.objects[Object.keys(tj.objects)[0]];const gr=d3.group(ob.geometries.filter(g=>g.properties.id.startsWith(c)),g=>g.properties.id.slice(0,7));feats=[...gr].map(([k,gs])=>({type:'Feature',code:k,properties:{id:k},geometry:topojson.merge(tj,gs)}))}
+  else{const p=S.prov==='ES'?'33':S.prov;const tj=await geo('g-secc'+p);feats=topojson.feature(tj,tj.objects[Object.keys(tj.objects)[0]]).features;feats.forEach(f=>f.code=f.properties.id)}
+  const fc={type:'FeatureCollection',features:feats};const proj=(lvl==='ccaa'||lvl==='prov'||S.prov==='ES'||['35','38'].includes(S.prov))&&!(lvl==='secc'||lvl==='dist')?d3.geoConicConformalSpain().fitSize([W,H],fc):d3.geoMercator().fitSize([W,H],fc);
   return {feats,proj,W,H}}
 async function dvSeccUnits(){ // estimación por sección: resultado de 2023 de la sección + cambio observado en su municipio
   const p=DV.prov==='ES'?'33':DV.prov;const sd=await geo('d-secc'+p);const mb=await dvBase();const out=new Map();
@@ -1450,7 +1450,7 @@ async function dvSeccUnits(){ // estimación por sección: resultado de 2023 de 
     if(ref&&DV.year==='2026'){const lc=ref===du?id.slice(0,7):ref===mu?id.slice(0,5):null;const mm=lc&&m23[lc];const r26=dvShares(ref,'2026');const r23=mm?Object.fromEntries(P.map((k,j)=>[k,100*mm[j]/(d3.sum(mm)||1)])):dvShares(ref,'2023')||{};
       const est=secEst(s23,r23,r26);u.v26=Object.fromEntries(P.map(k=>[k,est[k]*10]));u.val=1000;u.esc=ref.esc;u.part=ref.part;u.part23=ref.part23;u.estimada=true;u.base=ref===du?'distrito':ref===mu?'municipio':'provincia'}
     out.set(id,u)});return out}
-async function dvRender(){if(!DV.userYear){const y=DV.nat&&DV.nat.esc>0?'2026':'2023';if(DV.year!==y&&!['av1','av2','dav1','dav2','esc'].includes(DV.mode)){DV.year=y;document.querySelectorAll('#dvYear button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===y))}}const svg=d3.select('#dvMap');const tip=document.getElementById('dvTip');const n=DV.nat;
+async function dvRender(){const rtok=DV.rtok=(DV.rtok||0)+1;if(!DV.userYear){const y=DV.nat&&DV.nat.esc>0?'2026':'2023';if(DV.year!==y&&!['av1','av2','dav1','dav2','esc'].includes(DV.mode)){DV.year=y;document.querySelectorAll('#dvYear button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===y))}}const svg=d3.select('#dvMap');const tip=document.getElementById('dvTip');const n=DV.nat;
   // cabecera
   const badge=document.getElementById('dvBadge'),bt=document.getElementById('dvBadgeTxt');
   dvBridgeUI();if(DV.src==='repo'&&DV.ok){badge.className='pill live';bt.textContent=n&&n.esc>0?`EN DIRECTO · escrutado el ${fmtp(n.esc)} %`:(n&&n.av&&n.av.some(a=>a.p>0)?'EN DIRECTO · avances de participación':'Conectado: esperando datos de Interior')}
@@ -1467,7 +1467,7 @@ async function dvRender(){if(!DV.userYear){const y=DV.nat&&DV.nat.esc>0?'2026':'
   ps.querySelector('option[value="ES"]').disabled=DV.lvl==='secc';
   // unidades
   let L;if(DV.lvl==='secc')L=await dvSeccUnits();else{L=dvUnits();if(DV.lvl==='ccaa'||DV.lvl==='prov'){const ag=await dvRef23();Object.entries(ag[DV.lvl]).forEach(([c,r])=>{const u=L.get(c)||{code:c};u.r23=r;if(!L.has(c))L.set(c,u)});DV.nat=DV.nat&&DV.nat.code?DV.nat:Object.assign(DV.nat||{},{code:'1'});DV.nat.r23=ag.nat}if(DV.lvl==='muni'){const mb=await dvBase();mb.id.forEach((id,i)=>{if(DV.prov!=='ES'&&id.slice(0,2)!==DV.prov)return;const u=L.get(id)||{code:id};u.name=u.name||mb.n[i];u.g23=mb.g23[i];u.t23=mb.t23[i];u.censo=u.censo||mb.c[i];if(!L.has(id))L.set(id,u)})}}
-  const {feats,proj,W,H}=await dvGeo();const path=d3.geoPath(proj);
+  if(rtok!==DV.rtok)return;const {feats,proj,W,H}=await dvGeo();if(rtok!==DV.rtok)return;const path=d3.geoPath(proj);
   const vals=feats.map(f=>dvValue(L.get(f.code))).filter(v=>v!=null&&!isNaN(v));if(!['win','bloc'].includes(DV.mode))dvScale(vals.length?vals:[0,1]);
   svg.selectAll('*').remove();svg.attr('viewBox',`0 0 ${W} ${H}`);
   svg.append('g').selectAll('path').data(feats).join('path').attr('d',path).attr('fill',f=>dvFill(L.get(f.code))).attr('stroke',DV.lvl==='muni'&&DV.prov==='ES'?'none':'var(--surface)').attr('stroke-width',DV.lvl==='secc'?.3:.6)
@@ -1571,7 +1571,7 @@ async function pmLoad(){if(PM.lvl!=='muni'||PM.loading)return;if(DV.src==='repo'
   for(let i=0;i<provs.length;i+=4){await Promise.all(provs.slice(i,i+4).map(async p=>{await dvLoadMuni(p,'day').catch(()=>{});if(night&&(PM.prov!=='ES'))await dvLoadMuni(p,'night').catch(()=>{})}));document.getElementById('pmNote').textContent=`Cargando municipios… ${Math.min(i+4,provs.length)}/${provs.length}`}
   PM.loading=false;pmRender()}
 async function pmRender(){const svg=d3.select('#pmMap');const tip=document.getElementById('pmTip');document.getElementById('pmProvBox').hidden=PM.lvl!=='muni';document.getElementById('pmAll').hidden=PM.lvl!=='muni'||PM.prov==='ES';document.getElementById('pmCityBox').hidden=PM.lvl!=='dist';
-  const L=await pmUnits();const save={lvl:DV.lvl,prov:DV.prov,city:DV.city};DV.lvl=PM.lvl;DV.prov=PM.prov;DV.city=PM.city;const {feats,proj,W,H}=await dvGeo();DV.lvl=save.lvl;DV.prov=save.prov;DV.city=save.city;const path=d3.geoPath(proj);
+  const L=await pmUnits();const {feats,proj,W,H}=await dvGeo({lvl:PM.lvl,prov:PM.prov,city:PM.city});const path=d3.geoPath(proj);
   const vals=feats.map(f=>pmVal(L.get(f.code))).filter(v=>v!=null&&!isNaN(v));let sc;
   if(PM.show==='d'){const mx=Math.max(2,d3.quantile(vals.map(Math.abs).sort(d3.ascending),.95)||2);sc=d3.scaleDiverging(t=>d3.interpolateRdBu(t)).domain([-mx,0,mx]);}
   else{const lo=d3.quantile(vals.slice().sort(d3.ascending),.03)||0,hi=d3.quantile(vals.slice().sort(d3.ascending),.97)||100;sc=d3.scaleSequential(d3.interpolateRgb('#f4f2ec','#1f4e8c')).domain([lo,hi]).clamp(true)}
