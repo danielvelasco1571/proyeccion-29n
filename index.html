@@ -460,7 +460,7 @@ svg.zoomable{cursor:grab}svg.zoomable path{vector-effect:non-scaling-stroke}
     <div class="tools">
       <div class="segs" id="kUnit"><button data-v="muni" aria-pressed="true">Municipios</button><button data-v="secc" aria-pressed="false">Secciones</button></div>
       <div class="ctl"><label for="kScope">Ámbito</label><select id="kScope"></select></div>
-      <div class="ctl"><label for="kSrc">Voto</label><select id="kSrc"><option value="g23">Generales 2023 (real)</option><option value="r26">Generales 2026 (real; secciones estimadas)</option><option value="c26">Cambio 2026 − 2023 (real, puntos)</option><option value="e24">Europeas 2024 (real)</option><option value="proy">Proyección 29N (escenario activo)</option><option value="cambio">Cambio proyección − 2023 (puntos)</option></select></div>
+      <div class="ctl"><label for="kSrc">Voto</label><select id="kSrc"><option value="g23">Generales 2023 (real)</option><option value="r26">Generales 2026 (real)</option><option value="c26">Cambio 2026 − 2023 (real, puntos)</option><option value="e24">Europeas 2024 (real)</option><option value="proy">Proyección 29N (escenario activo)</option><option value="cambio">Cambio proyección − 2023 (puntos)</option></select></div>
       <div class="segs" id="kMet"><button data-v="pearson" aria-pressed="true">Pearson</button><button data-v="spearman" aria-pressed="false">Spearman</button></div>
       <label class="note" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="kW" checked> Ponderar por censo</label>
       <div class="ctl"><label for="kGrp">Indicadores</label><select id="kGrp"><option value="">Todos</option></select></div>
@@ -876,7 +876,7 @@ async function initR26(){
   // ---- datos
   const cacheG={},cache23={},cache26={};
   async function jget(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
-  function parse(j){const k=j.k,o=new Map();for(const id in j.s){const a=j.s[id];const v={};k.forEach((p,i)=>{if(a[3+i])v[p]=a[3+i]});const val=d3.sum(Object.values(v))+a[1];o.set(id,{c:a[0],b:a[1],n:a[2],v,val,vot:val+a[2]})}return o}
+  function parse(j){const k=j.k,o=new Map();for(const id in j.s){const a=j.s[id];const v={};k.forEach((p,i)=>{if(a[3+i])v[p]=a[3+i]});if(v.COMPROMIS){v.FA=(v.FA||0)+v.COMPROMIS;delete v.COMPROMIS}const val=d3.sum(Object.values(v))+a[1];o.set(id,{c:a[0],b:a[1],n:a[2],v,val,vot:val+a[2]})}return o}
   async function load26(p){if(cache26[p]!==undefined)return cache26[p];let d=null;try{const j=await jget(DV_RAW+'secc26/'+p+'.json?t='+Math.floor(Date.now()/300000));d=parse(j);d.meta=j.meta||{}}catch(e){}cache26[p]=d;return d}
   async function estimate26(p,d23){ // si Interior/medios aún no han publicado mesas: voto de 2023 de la sección + cambio real del distrito o municipio
     try{if(!(DV.repoMuniAct&&DV.repoDistAct))await dvRepo(true)}catch(e){}
@@ -938,7 +938,7 @@ async function initR26(){
         l.on('mouseover',e=>{const u=cur()&&cur().get(f.properties.id);let h=`<b>${mName(f.properties.id.slice(0,5))} · ${f.properties.id.slice(5,7)}${f.properties.id.slice(7)}</b>`;if(u&&u.val){const r=rank(u).slice(0,2);h+=r.map(([k,x])=>`<br><i class="dot" style="background:${C(k)}"></i>${K26L(k)} ${pf(100*x/u.val)} %`).join('')}l.bindTooltip(h,{sticky:true,className:'r26tip'}).openTooltip(e.latlng);if(R.sel!==f.properties.id)l.setStyle({weight:1.6,color:'#333'})});
         l.on('mouseout',()=>{if(R.sel!==f.properties.id)l.setStyle(style(f))})}}).addTo(map)}
     legend();panel()}
-  function hint(){document.getElementById('r26src').innerHTML=R.est?'<b>2026 estimado por sección:</b> todavía no hay resultados por mesa cargados para esta provincia. Cada sección parte de su voto de 2023 y recibe el cambio real de su distrito o municipio.':'Resultados provisionales por mesa del Ministerio del Interior sumados por sección censal'+(R.d26&&R.d26.meta&&R.d26.meta.fuente?' ('+R.d26.meta.fuente+')':'')+'. No incluye el voto exterior (CERA). Comparación con las generales de 2023 por sección; FA se compara con Sumar.'}
+  function hint(){document.getElementById('r26src').innerHTML=R.est?'<b>2026 estimado por sección:</b> todavía no hay resultados por mesa cargados para esta provincia. Cada sección parte de su voto de 2023 y recibe el cambio real de su distrito o municipio.':'Resultados provisionales por mesa del Ministerio del Interior sumados por sección censal'+''+'. No incluye el voto exterior (CERA). Frente Amplio incluye Compromís y se compara con Sumar en 2023. Límites: seccionado del INE; unas pocas secciones cambiaron de código desde 2023 y no tienen comparación.'}
   async function load(p,fit=true){R.prov=p;document.getElementById('r26prov').value=p;const st=document.getElementById('r26st');st.textContent='Cargando…';
     if(!cacheG[p])cacheG[p]=await jget('geo/secc6/'+p+'.json');if(!cache23[p])cache23[p]=parse(await jget('geo/s23/'+p+'.json'));
     const tj=cacheG[p];R.d23=cache23[p];let d=await load26(p);R.est=!d;if(!d){if(!cache26['e'+p])cache26['e'+p]=await estimate26(p,R.d23);d=cache26['e'+p]}R.d26=d;
@@ -1563,6 +1563,8 @@ function dvMerge(L,u){const old=L.get(u.code)||{};const m={...old,...u};if(!u.av
 const dvSh=(v,val)=>{const o={};if(!v||!val)return o;for(const k in v)o[k]=100*v[k]/val;return o};
 function dvShares(u,y){if(!u)return null;if(y==='2023'){if(u.v23&&u.val23)return dvSh(u.v23,u.val23);if(u.r23)return {...u.r23.s};if(u.g23){const s=d3.sum(u.g23);return Object.fromEntries(P.map((k,i)=>[k,100*u.g23[i]/(s||1)]))}return null}
   if(!u.v26||!u.val)return null;return dvSh(u.v26,u.val)}
+const S26C={};async function secc26(p){if(S26C[p]!==undefined)return S26C[p];let d=null;try{const r=await fetch(DV_RAW+'secc26/'+p+'.json?t='+Math.floor(Date.now()/3600000),{cache:'no-store'});if(r.ok){const j=await r.json();const k=j.k,m=new Map();for(const id in j.s){const a=j.s[id];const v={};k.forEach((x,i)=>{let y=x==='UPN'?'PP':x;if(a[3+i])v[y]=(v[y]||0)+a[3+i]});const val=d3.sum(Object.values(v))+a[1];m.set(id,{c:a[0],b:a[1],n:a[2],v,val,vot:val+a[2]})}d=m}}catch(e){}S26C[p]=d;return d}
+function secc26Vec(u){return P.map(k=>k==='BLANCO'?100*u.b/(u.val||1):100*(u.v[k]||0)/(u.val||1))}
 function secEst(s23,r23,r26){const est={};P.forEach(k=>{const a=s23[k]||0,b=r23[k]||0,c=r26[k]||0;est[k]=b>0.5?Math.max(0,a*c/b*.5+(a+c-b)*.5):Math.max(0,a+c-b)});const t=d3.sum(Object.values(est))||1;P.forEach(k=>est[k]=100*est[k]/t);return est}
 function dvBlocs(s){const o={der:0,izq:0,nac:0,otr:0};if(!s)return o;for(const k in s){if(k==='BLANCO')continue;const b=BLOF[k]||(k==='UPN'?BLOF.PP:null);o[b?b.id:'otr']+=s[k]}return o}
 // 2023 municipal/secc from embedded data (fallback and section estimates)
@@ -1628,13 +1630,14 @@ async function dvGeo(o){const S=o||DV;const lvl=S.lvl;const W=900,H=640;let feat
   else{const p=S.prov==='ES'?'33':S.prov;const tj=await geo('g-secc'+p);feats=topojson.feature(tj,tj.objects[Object.keys(tj.objects)[0]]).features;feats.forEach(f=>f.code=f.properties.id)}
   const fc={type:'FeatureCollection',features:feats};const proj=(lvl==='ccaa'||lvl==='prov'||S.prov==='ES'||['35','38'].includes(S.prov))&&!(lvl==='secc'||lvl==='dist')?d3.geoConicConformalSpain().fitSize([W,H],fc):d3.geoMercator().fitSize([W,H],fc);
   return {feats,proj,W,H}}
-async function dvSeccUnits(){ // estimación por sección: resultado de 2023 de la sección + cambio observado en su municipio
-  const p=DV.prov==='ES'?'33':DV.prov;const sd=await geo('d-secc'+p);const mb=await dvBase();const out=new Map();
+async function dvSeccUnits(){ // resultados reales por sección (mesas agregadas); si faltan, estimación: 2023 de la sección + cambio de su distrito o municipio
+  const p=DV.prov==='ES'?'33':DV.prov;const sd=await geo('d-secc'+p);const mb=await dvBase();const out=new Map();const S26=DV.year==='2026'?await secc26(p):null;
   const m23={};sd.id.forEach((id,i)=>{const w=(sd.c[i]||0)/1000;[id.slice(0,5),id.slice(0,7)].forEach(mc=>{const a=m23[mc]||(m23[mc]=P.map(()=>0));sd.g23[i].forEach((x,j)=>a[j]+=x*w)})});
   const pu=DV.L.prov.get(p);
   sd.id.forEach((id,i)=>{const g=sd.g23[i];const s=d3.sum(g)||1;const s23=Object.fromEntries(P.map((k,j)=>[k,100*g[j]/s]));const u={code:id,name:'Sección '+id.slice(5,7)+'-'+id.slice(7),g23:g,secc:true,muni:id.slice(0,5)};
     const mu=DV.L.muni.get(id.slice(0,5)),du=DV.L.dist.get(id.slice(0,7));const ref=du&&du.esc>0&&du.v26?du:mu&&mu.esc>0?mu:(pu&&pu.esc>0?pu:null);
-    if(ref&&DV.year==='2026'){const lc=ref===du?id.slice(0,7):ref===mu?id.slice(0,5):null;const mm=lc&&m23[lc];const r26=dvShares(ref,'2026');const r23=mm?Object.fromEntries(P.map((k,j)=>[k,100*mm[j]/(d3.sum(mm)||1)])):dvShares(ref,'2023')||{};
+    const x26=S26&&S26.get(id);if(x26&&x26.val>0){const v={};for(const k in x26.v)v[k]=x26.v[k];v.BLANCO=x26.b;u.v26=v;u.val=x26.val;u.esc=100;u.part=Math.min(100,100*x26.vot/(x26.c||1));u.part23=ref&&ref.part23;u.real=true;u.censo=x26.c}
+    else if(ref&&DV.year==='2026'){const lc=ref===du?id.slice(0,7):ref===mu?id.slice(0,5):null;const mm=lc&&m23[lc];const r26=dvShares(ref,'2026');const r23=mm?Object.fromEntries(P.map((k,j)=>[k,100*mm[j]/(d3.sum(mm)||1)])):dvShares(ref,'2023')||{};
       const est=secEst(s23,r23,r26);u.v26=Object.fromEntries(P.map(k=>[k,est[k]*10]));u.val=1000;u.esc=ref.esc;u.part=ref.part;u.part23=ref.part23;u.estimada=true;u.base=ref===du?'distrito':ref===mu?'municipio':'provincia'}
     out.set(id,u)});return out}
 async function dvRender(){const rtok=DV.rtok=(DV.rtok||0)+1;if(!DV.userYear){const y=DV.nat&&DV.nat.esc>0?'2026':'2023';if(DV.year!==y&&!['av1','av2','dav1','dav2','esc'].includes(DV.mode)){DV.year=y;document.querySelectorAll('#dvYear button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===y))}}const svg=d3.select('#dvMap');const tip=document.getElementById('dvTip');const n=DV.nat;
@@ -1695,7 +1698,7 @@ function dvLegend(L,feats){const el=document.getElementById('dvLeg');const m=DV.
   el.innerHTML=st.map(v=>`<span><i class="sw" style="background:${DV.scale(v)}"></i>${L2.t==='div'?sgn(v)+' pts':fmtp(v)+' %'}</span>`).join('')}
 function dvNote(L,feats){const n=feats.length;const withData=feats.filter(f=>{const u=L.get(f.code);return u&&(DV.year==='2023'?dvShares(u,'2023'):(u.esc>0||(u.av&&u.av.some(a=>a.p>0))))}).length;
   let t=`${withData} de ${n} territorios con datos.`;if(DV.lvl==='muni'&&DV.prov==='ES'&&DV.year==='2026')t+=' Para toda España se piden los 52 ficheros provinciales del Ministerio (decenas de MB): tarda en cargar y se actualiza cada pocos minutos.';
-  if(DV.lvl==='secc')t+=' Interior no publica resultados por sección censal en el escrutinio provisional (solo hasta municipio y, en las siete grandes ciudades, distrito): en 2026 se estiman a partir del resultado de 2023 de cada sección y el cambio real observado en su distrito o, si no lo hay, en su municipio. Los datos reales por mesa llegarán con el escrutinio general.';
+  if(DV.lvl==='secc')t+=' Resultados de 2026 por sección: escrutinio provisional por mesa del Ministerio del Interior sumado por sección (sin voto exterior). Las pocas secciones sin dato se estiman con su voto de 2023 y el cambio real de su distrito o municipio.';
   if(['dpct'].includes(DV.mode)&&['FA','PODEMOS','COMPROMIS'].includes(DV.party))t+=' Frente Amplio, Podemos y Compromís no tienen comparación directa: en 2023 concurrían juntos en Sumar. Usa el cambio de bloque.';
   document.getElementById('dvNote').textContent=t}
 function dvKpis(){const n=DV.nat;const el=document.getElementById('dvKpis');if(!n){el.innerHTML='';return}const y=DV.year;const s=dvShares(n,y);const b=dvBlocs(s),b23=dvBlocs(dvShares(n,'2023'));
@@ -1943,9 +1946,9 @@ async function initCorr(){
     const D=await unpack0('d-corrsecc');if(!D._idx)D._idx=new Map(D.id.map((x,i)=>[x,i]));
     const provs=M.provincias.filter(p=>inScope(p+'000'));const st0=document.getElementById('kHeatNote');
     for(let n=0;n<provs.length;n++){const p=provs[n];if(provs.length>3)st0.textContent=`Cargando secciones… ${n+1}/${provs.length}`;const sd=await geo('d-secc'+p);const sid=sd.esc[s.id]?s.id:'base';const f=sd.esc[s.id]?s.f:scaler2();
-      const ag={};if(R26)sd.id.forEach((id,i)=>{const w=(sd.c[i]||0)/1000,j=D._idx.get(id),t=j===undefined?null:D.t23[j];[id.slice(0,5),id.slice(0,7)].forEach(c=>{const a=ag[c]||(ag[c]={v:P.map(()=>0),tw:0,ts:0});sd.g23[i].forEach((x,k)=>a.v[k]+=x*w);if(t!=null&&isFinite(t)){a.tw+=w;a.ts+=t*w}})});
+      const S26=R26?await secc26(p):null;const ag={};if(R26&&!S26)sd.id.forEach((id,i)=>{const w=(sd.c[i]||0)/1000,j=D._idx.get(id),t=j===undefined?null:D.t23[j];[id.slice(0,5),id.slice(0,7)].forEach(c=>{const a=ag[c]||(ag[c]={v:P.map(()=>0),tw:0,ts:0});sd.g23[i].forEach((x,k)=>a.v[k]+=x*w);if(t!=null&&isFinite(t)){a.tw+=w;a.ts+=t*w}})});
       sd.id.forEach((id,i)=>{const j=D._idx.get(id);if(j===undefined)return;let pv=sd.esc[sid][i].map(x=>x/10);if(f)pv=f(pv);const mi=mb._idx.get(id.slice(0,5));
-        let r=null,t26=null;if(R26){const mu=DV.L.muni.get(id.slice(0,5)),du=DV.L.dist.get(id.slice(0,7));const ref=du&&du.esc>0&&du.v26?du:mu&&mu.esc>0?mu:null;
+        let r=null,t26=null;if(R26&&S26){const x=S26.get(id);if(x&&x.val>0&&x.c>0){r=secc26Vec(x);t26=Math.min(100,100*x.vot/x.c)}}else if(R26){const mu=DV.L.muni.get(id.slice(0,5)),du=DV.L.dist.get(id.slice(0,7));const ref=du&&du.esc>0&&du.v26?du:mu&&mu.esc>0?mu:null;
           if(ref){const a=ag[ref===du?id.slice(0,7):id.slice(0,5)],sa=d3.sum(a.v)||1,g=sd.g23[i],sg=d3.sum(g)||1;const est=secEst(Object.fromEntries(P.map((k,x)=>[k,100*g[x]/sg])),Object.fromEntries(P.map((k,x)=>[k,100*a.v[x]/sa])),dvShares(ref,'2026')||{});r=P.map(k=>est[k]);
             const t=D.t23[j];if(t!=null&&isFinite(t)&&a.tw>0&&ref.part>0)t26=Math.max(0,Math.min(100,t+ref.part-a.ts/a.tw))}}
         out.push({id,name:(mi!==undefined?mb.n[mi]:'')+' · sección '+id.slice(5,7)+'-'+id.slice(7),w:sd.c[i],j,g:sd.g23[i].map(x=>x/10),e:sd.e24[i].map(x=>x/10),pv,t:D.t23[j],r,t26})})}
@@ -1963,7 +1966,7 @@ async function initCorr(){
       for(const m of arr){h+=`<tr><td class="lab" title="${m.n?'Cobertura: '+m.n:''}">${m.l}${m.n&&ks.unit==='muni'?` <small>(${m.n})</small>`:''}</td>`+KTv.map(t=>{const r=corr(pairs(U,D,m.k,t.k));if(r==null||!isFinite(r))return '<td class="note">–</td>';const c=div(r);const dark=Math.abs(r)>0.45;return `<td data-i="${m.k}" data-t="${t.k}" style="background:${c};color:${dark?'#fff':'#152033'}" class="${m.k===ks.ind&&t.k===ks.tg?'sel':''}" title="${m.l} × ${t.l}: r = ${r.toFixed(3)}">${r.toFixed(2).replace('.',',')}</td>`}).join('')+'</tr>'}}
     const tb=document.getElementById('kHeat');tb.innerHTML=h+'</tbody>';tb.querySelectorAll('td[data-i]').forEach(td=>td.onclick=()=>{ks.ind=td.dataset.i;ks.tg=td.dataset.t;tb.querySelectorAll('td.sel').forEach(x=>x.classList.remove('sel'));td.classList.add('sel');scatter();terr()});
     const scopeN=document.getElementById('kScope').selectedOptions[0].textContent;
-    hn.textContent=`${U.length.toLocaleString('es-ES')} ${ks.unit==='muni'?'municipios':'secciones'} · ${scopeN} · coeficiente de ${ks.met==='pearson'?'Pearson':'Spearman'}${ks.w?' ponderado por censo':''}. Rojo: relación negativa; azul: positiva.${ks.unit==='muni'&&KM.notaMuni?' '+KM.notaMuni:''}${ks.unit==='secc'&&/r26|c26/.test(ks.src)?' Los resultados de 2026 por sección son estimaciones: Interior solo publica el escrutinio provisional hasta municipio y distrito, así que cada sección parte de su voto de 2023 y recibe el cambio real de su distrito o municipio (la variación dentro de un mismo municipio procede de 2023).':''}`;
+    hn.textContent=`${U.length.toLocaleString('es-ES')} ${ks.unit==='muni'?'municipios':'secciones'} · ${scopeN} · coeficiente de ${ks.met==='pearson'?'Pearson':'Spearman'}${ks.w?' ponderado por censo':''}. Rojo: relación negativa; azul: positiva.${ks.unit==='muni'&&KM.notaMuni?' '+KM.notaMuni:''}${ks.unit==='secc'&&/r26|c26/.test(ks.src)?' Resultados reales de 2026 por sección: escrutinio provisional por mesa del Ministerio del Interior sumado por sección (sin voto exterior). Sumar / FA incluye Compromís y UPN-PP cuenta como PP. Unas pocas secciones cuyo código cambió desde 2023 quedan fuera.':''}`;
     if(!inds.find(m=>m.k===ks.ind)&&inds.length)ks.ind=inds[0].k;
     scatter();terr()}
   function scatter(){const {D,U}=ks.data;const m=IND.find(x=>x.k===ks.ind),t=KT.find(x=>x.k===ks.tg);const pr=pairs(U,D,ks.ind,ks.tg);ks.pr=pr;
